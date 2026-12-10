@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COIN RUN</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1c3760,#080d19 60%);font-family:Arial,sans-serif;color:#fff;display:flex;justify-content:center;padding:24px}
+main{width:min(920px,100%)}header{text-align:center;margin:8px 0 18px}h1{font-size:clamp(34px,7vw,58px);margin:0;color:#ffd54a;text-shadow:0 4px 25px #ffb30055;letter-spacing:2px}header p{color:#b9c9e5;margin:8px}
+.panel{background:#101b2d;border:1px solid #2d4568;border-radius:20px;padding:16px;box-shadow:0 20px 60px #0006}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.stat{background:#1b2d48;padding:9px 14px;border-radius:12px;color:#eaf2ff;font-weight:bold}
+canvas{display:block;width:100%;height:auto;background:linear-gradient(#102849,#183c54 68%,#263e36 68%);border:2px solid #35577d;border-radius:14px;touch-action:none}
+.controls{display:flex;justify-content:center;gap:12px;margin-top:12px;flex-wrap:wrap}button{border:0;border-radius:12px;padding:12px 20px;background:#ffd54a;color:#182033;font-weight:bold;font-size:16px;cursor:pointer}button.secondary{background:#294362;color:white}.hint{text-align:center;color:#aebed5;font-size:13px;margin:12px 0 2px}
+.overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px}.dialog{max-width:440px;width:100%;background:#14243a;border:1px solid #54749c;border-radius:20px;padding:25px;text-align:center}.dialog h2{color:#ffd54a}.dialog p{line-height:1.6;color:#d2def0}
+</style></head>
+<body><main>
+<header><h1>COIN RUN</h1><p>אסוף מטבעות, קפוץ מעל המכשולים ושבור את השיא!</p></header>
+<section class="panel">
+<div class="stats"><div class="stat">ניקוד: <span id="score">0</span></div><div class="stat">מטבעות: <span id="coins">0</span>/30</div><div class="stat">חיים: <span id="lives">❤️❤️❤️</span></div></div>
+<canvas id="game" width="760" height="420" aria-label="משחק COIN RUN"></canvas>
+<div class="controls"><button class="secondary" id="left">◀ שמאלה</button><button id="jump">קפיצה ▲</button><button class="secondary" id="right">ימינה ▶</button><button id="restart">התחל מחדש</button></div>
+<p class="hint">במחשב: חצים או A/D לתנועה, רווח לקפיצה. בטלפון: השתמש בכפתורים.</p>
+</section></main>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="endTitle">המשחק הסתיים!</h2><p id="endText"></p><p>הרשמה להגרלת פרס כספי אינה פעילה כרגע. אין להזין או לשלוח מספר טלפון עד להפעלת מערכת הרשמה מאובטחת והצגת פרטי הפרטיות וההגרלה.</p><button id="again">שחק שוב</button></div></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');const $=id=>document.getElementById(id);
+let player,coins,obstacles,score,lives,keys,over,frame;
+function reset(){player={x:70,y:330,w:34,h:48,vy:0,ground:true};coins=Array.from({length:30},(_,i)=>({x:180+(i%10)*66,y:240-Math.floor(i/10)*55,r:9,taken:false}));obstacles=[{x:280,y:340,w:30,h:40},{x:470,y:320,w:34,h:60},{x:650,y:340,w:30,h:40}];score=0;lives=3;keys={};over=false;frame=0;$('overlay').style.display='none';updateStats();draw()}
+function updateStats(){$('score').textContent=score;$('coins').textContent=coins.filter(x=>x.taken).length;$('lives').textContent='❤️'.repeat(lives)}
+function jump(){if(!over&&player.ground){player.vy=-13;player.ground=false}}
+function move(){if(over)return;frame++;if(keys.left)player.x-=4.5;if(keys.right)player.x+=4.5;player.x=Math.max(0,Math.min(c.width-player.w,player.x));player.vy+=.55;player.y+=player.vy;if(player.y+player.h>=380){player.y=380-player.h;player.vy=0;player.ground=true}
+for(const coin of coins){if(!coin.taken&&Math.hypot(player.x+player.w/2-coin.x,player.y+player.h/2-coin.y)<25){coin.taken=true;score+=2;updateStats()}}
+for(const o of obstacles){if(player.x<o.x+o.w&&player.x+player.w>o.x&&player.y<o.y+o.h&&player.y+player.h>o.y){lives--;player.x=70;player.y=280;player.vy=0;updateStats();if(lives<=0){finish(false);return}}}
+if(coins.every(x=>x.taken)){finish(true);return}draw();requestAnimationFrame(move)}
+function finish(win){over=true;$('endTitle').textContent=win?'ניצחת! 🏆':'המשחק הסתיים';$('endText').textContent='הניקוד שלך: '+score+' נקודות';$('overlay').style.display='flex'}
+function draw(){ctx.clearRect(0,0,760,420);ctx.fillStyle='#203b50';ctx.fillRect(0,380,760,40);ctx.fillStyle='#315f47';ctx.fillRect(0,380,760,8);
+ctx.fillStyle='#ffd54a';for(const q of coins)if(!q.taken){ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff0a5';ctx.lineWidth=2;ctx.stroke()}
+for(const o of obstacles){ctx.fillStyle='#ff6b45';ctx.beginPath();ctx.moveTo(o.x,o.y+o.h);ctx.lineTo(o.x+o.w/2,o.y);ctx.lineTo(o.x+o.w,o.y+o.h);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(o.x+7,o.y+o.h-13,o.w-14,5)}
+ctx.fillStyle='#36a3ff';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#fff';ctx.fillRect(player.x+7,player.y+10,7,7);ctx.fillRect(player.x+21,player.y+10,7,7);ctx.fillStyle='#10243c';ctx.fillRect(player.x+12,player.y+28,12,4)}
+function start(){if(!over)return;reset();requestAnimationFrame(move)}
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(e.code==='Space'){e.preventDefault();jump()}});
+document.addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false});
+function hold(id,k){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))}
+hold('left','left');hold('right','right');$('jump').addEventListener('pointerdown',jump);$('restart').onclick=()=>{reset();requestAnimationFrame(move)};$('again').onclick=()=>{reset();requestAnimationFrame(move)};
+reset();requestAnimationFrame(move);
+</script></body></html>
